@@ -1,0 +1,12 @@
+{
+  "locations": [
+    {"name":"Postojna","lat":45.7722,"lon":14.1973,"station":"POSTOJNA_"},
+    {"name":"Cerknica","lat":45.793,"lon":14.362,"station":"CERKN-JEZ_"},
+    {"name":"Bloke","lat":45.7689,"lon":14.5088,"station":"NOVA-VAS_BLOKE_"},
+    {"name":"Maribor","lat":46.5678,"lon":15.626,"station":"MARIBOR_VRBAN-PLA_"},
+    {"name":"Zabavlje","lat":45.50137,"lon":13.84118,"station":"KUBED_"}
+  ],
+  "morning":"05:25",
+  "thresholds":{"gust":65,"snow24":5,"rain24":35,"rain1":15,"ice_temp":1,"change_temp":4,"change_rain":15},
+  "history_days":30
+}
