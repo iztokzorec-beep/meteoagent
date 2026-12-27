@@ -1,0 +1,77 @@
+name: MeteoAgent
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+    - cron: '25 3,4 * * *'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: meteo-agent
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Namesti MeteoAgent
+        run: |
+          if [ ! -f agent.py ]; then
+            python - <<'PY'
+          from pathlib import Path
+          import zipfile
+          archive = next(Path('.').glob('MeteoAgent*.zip'))
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  name = item.filename.removeprefix('MeteoAgent/')
+                  if name in ('agent.py', 'config.json', 'test_agent.py') or name.startswith('docs/'):
+                      if not item.is_dir():
+                          p = Path(name)
+                          p.parent.mkdir(parents=True, exist_ok=True)
+                          p.write_bytes(z.read(item))
+          PY
+          fi
+
+      - name: Testiranje
+        run: python -m unittest -v
+
+      - name: Osvezi vreme
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DASHBOARD_URL: https://iztokzorec-beep.github.io/meteoagent/
+        run: python agent.py
+
+      - name: Shrani podatke
+        run: |
+          git config user.name "MeteoAgent"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add agent.py config.json test_agent.py docs state.json
+          git diff --cached --quiet || git commit -m "Osvezitev vremena"
+          git push
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - uses: actions/deploy-pages@v4
+        id: deployment
